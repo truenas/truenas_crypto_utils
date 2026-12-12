@@ -27,10 +27,10 @@ def generate_builder(options: dict) -> x509.CertificateBuilder | x509.Certificat
     )
 
     # Let's normalize `san`
-    san = x509.SubjectAlternativeName([
+    san = [
         x509.IPAddress(ipaddress.ip_address(v)) if t == 'IP' else x509.DNSName(v)
         for t, v in options.get('san') or []
-    ])
+    ]
 
     builder = x509.CertificateSigningRequestBuilder if options.get('csr') else x509.CertificateBuilder
 
@@ -48,7 +48,7 @@ def generate_builder(options: dict) -> x509.CertificateBuilder | x509.Certificat
         ).serial_number(options.get('serial') or random.randint(1000, pow(2, 30)))
 
     if san:
-        cert = cert.add_extension(san, False)
+        cert = cert.add_extension(x509.SubjectAlternativeName(san), False)
 
     return cert
 
