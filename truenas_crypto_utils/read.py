@@ -1,9 +1,6 @@
 import base64
 import hashlib
 import datetime
-import dateutil
-import dateutil.parser
-import dateutil.tz
 import logging
 import re
 
@@ -74,9 +71,10 @@ def get_cert_id(cert_str: str) -> str:
 
 
 def parse_cert_date_string(date_value: bytes | str) -> str:
-    t1 = dateutil.parser.parse(date_value)
-    t2 = t1.astimezone(dateutil.tz.tzlocal())
-    return t2.ctime()
+    if isinstance(date_value, bytes):
+        date_value = date_value.decode()
+    t = datetime.datetime.strptime(date_value, '%Y%m%d%H%M%SZ').replace(tzinfo=datetime.timezone.utc)
+    return t.astimezone().ctime()
 
 
 def load_certificate(certificate: str, get_issuer: bool = False) -> dict[str, Any]:
@@ -84,8 +82,8 @@ def load_certificate(certificate: str, get_issuer: bool = False) -> dict[str, An
         # digest_algorithm, lifetime, country, state, city, organization, organizational_unit,
         # email, common, san, serial, chain, fingerprint
         cert = x509.load_pem_x509_certificate(certificate.encode())
-        from_date = parse_cert_date_string(cert.not_valid_before_utc.strftime('%Y%m%d%H%M%SZ').encode())
-        until_date = parse_cert_date_string(cert.not_valid_after_utc.strftime('%Y%m%d%H%M%SZ').encode())
+        from_date = cert.not_valid_before_utc.astimezone().ctime()
+        until_date = cert.not_valid_after_utc.astimezone().ctime()
         expired = datetime.datetime.now(datetime.timezone.utc) > cert.not_valid_after_utc
     except (ValueError, OverflowError):
         # Overflow error is raised when the certificate has a lifetime which will never expire
