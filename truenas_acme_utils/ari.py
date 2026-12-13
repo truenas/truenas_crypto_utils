@@ -1,8 +1,9 @@
+import http.client
 import json
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime
-
-import requests
 
 
 # ARI retry configuration per RFC 9773 Section 4.3.3
@@ -26,35 +27,42 @@ def fetch_renewal_info(ari_endpoint: str, cert_id: str, retries: int = MAX_RETRI
              optional explanationURL, retry_after
     """
     url = f'{ari_endpoint.rstrip("/")}/{cert_id}'
+    if not url.startswith(('https://', 'http://')):
+        return {'error': f'Unsupported ARI endpoint URL: {ari_endpoint}'}
+
     backoff_delay = 1
-    response = None
 
     for attempt in range(retries + 1):
         try:
-            response = requests.get(url, timeout=timeout)
+            try:
+                with urllib.request.urlopen(url, timeout=timeout) as response:
+                    status, headers, body = response.status, response.headers, response.read()
+            except urllib.error.HTTPError as e:
+                with e:
+                    status, headers, body = e.code, e.headers, e.read()
 
             # Check for HTTP 409 alreadyReplaced error (RFC 9773 Section 7.4)
-            if response.status_code == 409:
+            if status == 409:
                 return {'error': 'Certificate has already been marked as replaced'}
 
             # Handle 5xx server errors as temporary (RFC 9773 Section 4.3.3)
-            if 500 <= response.status_code < 600:
+            if 500 <= status < 600:
                 if attempt < retries:
                     time.sleep(backoff_delay)
                     backoff_delay *= 2
                     continue
-                return {'error': f'ARI server error after {retries + 1} attempts: HTTP {response.status_code}'}
+                return {'error': f'ARI server error after {retries + 1} attempts: HTTP {status}'}
 
-            if response.status_code not in (200, 201, 204):
+            if status not in (200, 201, 204):
                 return {
-                    'error': f'ARI request failed: HTTP {response.status_code}: {response.text[:500]}',
-                    'status_code': response.status_code,
+                    'error': f'ARI request failed: HTTP {status}: {body.decode(errors="replace")[:500]}',
+                    'status_code': status,
                 }
 
-            data = response.json()
+            data = json.loads(body)
             break
 
-        except (ConnectionError, TimeoutError, requests.exceptions.RequestException) as e:
+        except (OSError, http.client.HTTPException) as e:
             if attempt < retries:
                 time.sleep(backoff_delay)
                 backoff_delay *= 2
@@ -87,9 +95,9 @@ def fetch_renewal_info(ari_endpoint: str, cert_id: str, retries: int = MAX_RETRI
     }
 
     # Parse Retry-After header per RFC 9773 Section 4.3
-    if response and 'Retry-After' in response.headers:
+    if 'Retry-After' in headers:
         try:
-            retry_after = int(response.headers['Retry-After'])
+            retry_after = int(headers['Retry-After'])
             # Clamp to reasonable limits per RFC 9773 Section 4.3.2
             retry_after = max(MIN_RETRY_AFTER, min(retry_after, MAX_RETRY_AFTER))
             result['retry_after'] = retry_after
