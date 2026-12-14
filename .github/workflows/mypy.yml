@@ -8,6 +8,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
-        run: pip install --break-system-packages --ignore-installed .
+        run: pip install --break-system-packages --no-deps --ignore-installed .
       - name: Run mypy
         run: mypy truenas_crypto_utils/ truenas_acme_utils/
