@@ -17,7 +17,6 @@ Testsuite: autopkgtest-pkg-python
 Package: python3-truenas-crypto-utils
 Architecture: any
 Depends: python3-josepy,
-         python3-jsonschema,
          python3-acme,
          python3-cryptography,
          ${shlibs:Depends},
