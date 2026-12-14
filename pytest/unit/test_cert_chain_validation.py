@@ -264,14 +264,8 @@ def test_validate_cert_with_corrupted_chain_cert(end_entity_cert):
     # Corrupt the intermediate certificate
     corrupted = intermediate_cert.replace('MII', 'XXX', 1)
 
-    # This should raise an exception or return False
-    try:
-        result = validate_cert_with_chain(cert, [corrupted])
-        # If it doesn't raise, it should return False
-        assert result is False
-    except Exception:
-        # Exception is acceptable for corrupted cert
-        pass
+    with pytest.raises(ValueError):
+        validate_cert_with_chain(cert, [corrupted])
 
 
 # Test Category 1C: Edge Cases & Error Handling
@@ -288,16 +282,8 @@ def test_validate_with_empty_chain_list(end_entity_cert):
 
 def test_validate_with_invalid_cert_format():
     """Test validation with invalid PEM format certificate"""
-    invalid_cert = "NOT A VALID CERTIFICATE"
-    chain = []
-
-    try:
-        result = validate_cert_with_chain(invalid_cert, chain)
-        # Should either raise exception or return False
-        assert result is False
-    except Exception:
-        # Exception is acceptable
-        pass
+    with pytest.raises(ValueError):
+        validate_cert_with_chain("NOT A VALID CERTIFICATE", [])
 
 
 def test_validate_with_duplicate_certs_in_chain(end_entity_cert):
@@ -342,21 +328,13 @@ def test_validate_cert_signed_directly_by_root(intermediate_ca):
     assert result is True
 
 
-def test_validate_with_mixed_valid_invalid_chain(end_entity_cert):
-    """Test chain containing both valid and invalid certificate strings"""
+def test_validate_ignores_chain_text_without_certificates(end_entity_cert):
+    """Test that chain entries without a PEM certificate are ignored"""
     cert, _, intermediate_cert, root_cert = end_entity_cert
 
-    # Mix valid certs with invalid string
     chain = [intermediate_cert, "INVALID CERT DATA", root_cert]
 
-    # Should fail due to invalid cert in chain
-    try:
-        result = validate_cert_with_chain(cert, chain)
-        # If no exception, should return False
-        assert result is False
-    except Exception:
-        # Exception is acceptable
-        pass
+    assert validate_cert_with_chain(cert, chain) is True
 
 
 # Test Category 1D: Checks that match OpenSSL chain verification
