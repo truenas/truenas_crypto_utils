@@ -7,7 +7,7 @@ name = "truenas_crypto_utils"
 version = "0.1"
 description = "TrueNAS Scale System Crypto Utils"
 license = {text = "GNU3"}
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "acme",
     "cryptography",
@@ -42,3 +42,19 @@ module = [
     "acme.*",
 ]
 ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    # pycodestyle
+    "E",
+    # Pyflakes
+    "F",
+    # isort
+    "I",
+]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true

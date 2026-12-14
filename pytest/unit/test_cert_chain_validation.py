@@ -1,45 +1,47 @@
 import datetime
 
-import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from truenas_crypto_utils.validation import validate_cert_with_chain
+import pytest
 from truenas_crypto_utils.generate_certs import generate_certificate
+from truenas_crypto_utils.validation import validate_cert_with_chain
 
 
 @pytest.fixture
 def root_ca():
     """Generate a self-signed root CA certificate"""
-    cert, key = generate_certificate({
-        'key_type': 'RSA',
-        'key_length': 2048,
-        'common': 'Root CA',
-        'country': 'US',
-        'organization': 'Test Root CA',
-        'digest_algorithm': 'SHA256',
-        'lifetime': 3650,
-        'serial': 1,
-        'cert_extensions': {
-            'BasicConstraints': {
-                'enabled': True,
-                'ca': True,
-                'path_length': None,
-                'extension_critical': True,
+    cert, key = generate_certificate(
+        {
+            "key_type": "RSA",
+            "key_length": 2048,
+            "common": "Root CA",
+            "country": "US",
+            "organization": "Test Root CA",
+            "digest_algorithm": "SHA256",
+            "lifetime": 3650,
+            "serial": 1,
+            "cert_extensions": {
+                "BasicConstraints": {
+                    "enabled": True,
+                    "ca": True,
+                    "path_length": None,
+                    "extension_critical": True,
+                },
+                "AuthorityKeyIdentifier": {"enabled": False},
+                "ExtendedKeyUsage": {"enabled": False},
+                "KeyUsage": {
+                    "enabled": True,
+                    "digital_signature": True,
+                    "key_cert_sign": True,
+                    "crl_sign": True,
+                    "extension_critical": True,
+                },
             },
-            'AuthorityKeyIdentifier': {'enabled': False},
-            'ExtendedKeyUsage': {'enabled': False},
-            'KeyUsage': {
-                'enabled': True,
-                'digital_signature': True,
-                'key_cert_sign': True,
-                'crl_sign': True,
-                'extension_critical': True,
-            },
-        },
-    })
+        }
+    )
     return cert, key
 
 
@@ -47,38 +49,40 @@ def root_ca():
 def intermediate_ca(root_ca):
     """Generate an intermediate CA signed by root CA"""
     root_cert, root_key = root_ca
-    cert, key = generate_certificate({
-        'key_type': 'RSA',
-        'key_length': 2048,
-        'common': 'Intermediate CA',
-        'country': 'US',
-        'organization': 'Test Intermediate CA',
-        'digest_algorithm': 'SHA256',
-        'lifetime': 1825,
-        'serial': 2,
-        'cert_extensions': {
-            'BasicConstraints': {
-                'enabled': True,
-                'ca': True,
-                'path_length': 0,
-                'extension_critical': True,
+    cert, key = generate_certificate(
+        {
+            "key_type": "RSA",
+            "key_length": 2048,
+            "common": "Intermediate CA",
+            "country": "US",
+            "organization": "Test Intermediate CA",
+            "digest_algorithm": "SHA256",
+            "lifetime": 1825,
+            "serial": 2,
+            "cert_extensions": {
+                "BasicConstraints": {
+                    "enabled": True,
+                    "ca": True,
+                    "path_length": 0,
+                    "extension_critical": True,
+                },
+                "AuthorityKeyIdentifier": {
+                    "enabled": True,
+                    "authority_cert_issuer": False,
+                },
+                "ExtendedKeyUsage": {"enabled": False},
+                "KeyUsage": {
+                    "enabled": True,
+                    "digital_signature": True,
+                    "key_cert_sign": True,
+                    "crl_sign": True,
+                    "extension_critical": True,
+                },
             },
-            'AuthorityKeyIdentifier': {
-                'enabled': True,
-                'authority_cert_issuer': False,
-            },
-            'ExtendedKeyUsage': {'enabled': False},
-            'KeyUsage': {
-                'enabled': True,
-                'digital_signature': True,
-                'key_cert_sign': True,
-                'crl_sign': True,
-                'extension_critical': True,
-            },
-        },
-        'ca_certificate': root_cert,
-        'ca_privatekey': root_key,
-    })
+            "ca_certificate": root_cert,
+            "ca_privatekey": root_key,
+        }
+    )
     return cert, key, root_cert
 
 
@@ -86,36 +90,38 @@ def intermediate_ca(root_ca):
 def end_entity_cert(intermediate_ca):
     """Generate an end-entity certificate signed by intermediate CA"""
     intermediate_cert, intermediate_key, root_cert = intermediate_ca
-    cert, key = generate_certificate({
-        'key_type': 'RSA',
-        'key_length': 2048,
-        'common': 'server.example.com',
-        'country': 'US',
-        'organization': 'Example Org',
-        'san': ['www.example.com', 'mail.example.com'],
-        'digest_algorithm': 'SHA256',
-        'lifetime': 365,
-        'serial': 3,
-        'cert_extensions': {
-            'BasicConstraints': {'enabled': False},
-            'AuthorityKeyIdentifier': {
-                'enabled': True,
-                'authority_cert_issuer': False,
+    cert, key = generate_certificate(
+        {
+            "key_type": "RSA",
+            "key_length": 2048,
+            "common": "server.example.com",
+            "country": "US",
+            "organization": "Example Org",
+            "san": ["www.example.com", "mail.example.com"],
+            "digest_algorithm": "SHA256",
+            "lifetime": 365,
+            "serial": 3,
+            "cert_extensions": {
+                "BasicConstraints": {"enabled": False},
+                "AuthorityKeyIdentifier": {
+                    "enabled": True,
+                    "authority_cert_issuer": False,
+                },
+                "ExtendedKeyUsage": {
+                    "enabled": True,
+                    "usages": ["SERVER_AUTH", "CLIENT_AUTH"],
+                },
+                "KeyUsage": {
+                    "enabled": True,
+                    "digital_signature": True,
+                    "key_encipherment": True,
+                    "extension_critical": True,
+                },
             },
-            'ExtendedKeyUsage': {
-                'enabled': True,
-                'usages': ['SERVER_AUTH', 'CLIENT_AUTH'],
-            },
-            'KeyUsage': {
-                'enabled': True,
-                'digital_signature': True,
-                'key_encipherment': True,
-                'extension_critical': True,
-            },
-        },
-        'ca_certificate': intermediate_cert,
-        'ca_privatekey': intermediate_key,
-    })
+            "ca_certificate": intermediate_cert,
+            "ca_privatekey": intermediate_key,
+        }
+    )
     return cert, key, intermediate_cert, root_cert
 
 
@@ -185,24 +191,26 @@ def test_validate_cert_with_wrong_ca(end_entity_cert, root_ca):
     """Test validation fails when cert is signed by different CA"""
     cert, _, _, _ = end_entity_cert
     # Generate a different root CA
-    wrong_root, _ = generate_certificate({
-        'key_type': 'RSA',
-        'key_length': 2048,
-        'common': 'Wrong Root CA',
-        'digest_algorithm': 'SHA256',
-        'lifetime': 3650,
-        'serial': 999,
-        'cert_extensions': {
-            'BasicConstraints': {
-                'enabled': True,
-                'ca': True,
-                'extension_critical': True,
+    wrong_root, _ = generate_certificate(
+        {
+            "key_type": "RSA",
+            "key_length": 2048,
+            "common": "Wrong Root CA",
+            "digest_algorithm": "SHA256",
+            "lifetime": 3650,
+            "serial": 999,
+            "cert_extensions": {
+                "BasicConstraints": {
+                    "enabled": True,
+                    "ca": True,
+                    "extension_critical": True,
+                },
+                "AuthorityKeyIdentifier": {"enabled": False},
+                "ExtendedKeyUsage": {"enabled": False},
+                "KeyUsage": {"enabled": False},
             },
-            'AuthorityKeyIdentifier': {'enabled': False},
-            'ExtendedKeyUsage': {'enabled': False},
-            'KeyUsage': {'enabled': False},
-        },
-    })
+        }
+    )
 
     result = validate_cert_with_chain(cert, [wrong_root])
     assert result is False
@@ -222,35 +230,39 @@ def test_validate_cert_with_missing_intermediate(end_entity_cert):
 def test_validate_cert_not_matching_chain():
     """Test validation fails when certificate doesn't match provided chain"""
     # Create two independent certificate chains
-    cert1, _ = generate_certificate({
-        'key_type': 'RSA',
-        'key_length': 2048,
-        'common': 'cert1.example.com',
-        'digest_algorithm': 'SHA256',
-        'lifetime': 365,
-        'serial': 100,
-        'cert_extensions': {
-            'BasicConstraints': {'enabled': False},
-            'AuthorityKeyIdentifier': {'enabled': False},
-            'ExtendedKeyUsage': {'enabled': False},
-            'KeyUsage': {'enabled': False},
-        },
-    })
+    cert1, _ = generate_certificate(
+        {
+            "key_type": "RSA",
+            "key_length": 2048,
+            "common": "cert1.example.com",
+            "digest_algorithm": "SHA256",
+            "lifetime": 365,
+            "serial": 100,
+            "cert_extensions": {
+                "BasicConstraints": {"enabled": False},
+                "AuthorityKeyIdentifier": {"enabled": False},
+                "ExtendedKeyUsage": {"enabled": False},
+                "KeyUsage": {"enabled": False},
+            },
+        }
+    )
 
-    cert2, _ = generate_certificate({
-        'key_type': 'RSA',
-        'key_length': 2048,
-        'common': 'cert2.example.com',
-        'digest_algorithm': 'SHA256',
-        'lifetime': 365,
-        'serial': 101,
-        'cert_extensions': {
-            'BasicConstraints': {'enabled': False},
-            'AuthorityKeyIdentifier': {'enabled': False},
-            'ExtendedKeyUsage': {'enabled': False},
-            'KeyUsage': {'enabled': False},
-        },
-    })
+    cert2, _ = generate_certificate(
+        {
+            "key_type": "RSA",
+            "key_length": 2048,
+            "common": "cert2.example.com",
+            "digest_algorithm": "SHA256",
+            "lifetime": 365,
+            "serial": 101,
+            "cert_extensions": {
+                "BasicConstraints": {"enabled": False},
+                "AuthorityKeyIdentifier": {"enabled": False},
+                "ExtendedKeyUsage": {"enabled": False},
+                "KeyUsage": {"enabled": False},
+            },
+        }
+    )
 
     # Try to validate cert1 with cert2 as chain
     result = validate_cert_with_chain(cert1, [cert2])
@@ -262,7 +274,7 @@ def test_validate_cert_with_corrupted_chain_cert(end_entity_cert):
     cert, _, intermediate_cert, _ = end_entity_cert
 
     # Corrupt the intermediate certificate
-    corrupted = intermediate_cert.replace('MII', 'XXX', 1)
+    corrupted = intermediate_cert.replace("MII", "XXX", 1)
 
     with pytest.raises(ValueError):
         validate_cert_with_chain(cert, [corrupted])
@@ -302,7 +314,7 @@ def test_validate_with_chain_containing_multiple_certs_per_string(end_entity_cer
     cert, _, intermediate_cert, root_cert = end_entity_cert
 
     # Put both certs in one string (simulating a chain file)
-    combined_chain = intermediate_cert + '\n' + root_cert
+    combined_chain = intermediate_cert + "\n" + root_cert
 
     result = validate_cert_with_chain(cert, [combined_chain])
     assert result is True
@@ -313,8 +325,8 @@ def test_validate_with_whitespace_in_chain(end_entity_cert):
     cert, _, intermediate_cert, root_cert = end_entity_cert
 
     # Add extra whitespace
-    intermediate_with_spaces = '\n\n' + intermediate_cert + '\n\n'
-    root_with_spaces = '\n\n' + root_cert + '\n\n'
+    intermediate_with_spaces = "\n\n" + intermediate_cert + "\n\n"
+    root_with_spaces = "\n\n" + root_cert + "\n\n"
 
     result = validate_cert_with_chain(cert, [intermediate_with_spaces, root_with_spaces])
     assert result is True
@@ -341,27 +353,50 @@ def test_validate_ignores_chain_text_without_certificates(end_entity_cert):
 
 
 NOW = datetime.datetime.now(datetime.timezone.utc)
-UNKNOWN_EXTENSION = x509.UnrecognizedExtension(x509.ObjectIdentifier('1.3.6.1.4.1.99999.1'), b'\x05\x00')
+UNKNOWN_EXTENSION = x509.UnrecognizedExtension(x509.ObjectIdentifier("1.3.6.1.4.1.99999.1"), b"\x05\x00")
 
 
-def make_cert(cn, issuer=None, ca=True, basic_constraints=True, path_length=None, key_usage=True, cert_sign=True,
-              extensions=(), not_before=NOW - datetime.timedelta(days=1), not_after=NOW + datetime.timedelta(days=30)):
+def make_cert(
+    cn,
+    issuer=None,
+    ca=True,
+    basic_constraints=True,
+    path_length=None,
+    key_usage=True,
+    cert_sign=True,
+    extensions=(),
+    not_before=NOW - datetime.timedelta(days=1),
+    not_after=NOW + datetime.timedelta(days=30),
+):
     key = ec.generate_private_key(ec.SECP256R1())
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
     issuer_cert, issuer_key = issuer or (None, key)
     builder = (
-        x509.CertificateBuilder().subject_name(name).issuer_name(issuer_cert.subject if issuer_cert else name)
-        .public_key(key.public_key()).serial_number(x509.random_serial_number())
-        .not_valid_before(not_before).not_valid_after(not_after)
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(issuer_cert.subject if issuer_cert else name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(not_before)
+        .not_valid_after(not_after)
     )
     if basic_constraints:
         builder = builder.add_extension(x509.BasicConstraints(ca=ca, path_length=path_length), critical=True)
     if key_usage:
-        builder = builder.add_extension(x509.KeyUsage(
-            digital_signature=True, content_commitment=False, key_encipherment=False, data_encipherment=False,
-            key_agreement=False, key_cert_sign=cert_sign, crl_sign=cert_sign, encipher_only=False,
-            decipher_only=False,
-        ), critical=True)
+        builder = builder.add_extension(
+            x509.KeyUsage(
+                digital_signature=True,
+                content_commitment=False,
+                key_encipherment=False,
+                data_encipherment=False,
+                key_agreement=False,
+                key_cert_sign=cert_sign,
+                crl_sign=cert_sign,
+                encipher_only=False,
+                decipher_only=False,
+            ),
+            critical=True,
+        )
     for extension, critical in extensions:
         builder = builder.add_extension(extension, critical=critical)
     return builder.sign(issuer_key, hashes.SHA256()), key
@@ -377,67 +412,68 @@ def check(cert, chain):
 
 
 def test_root_path_length_exceeded():
-    root = make_cert('Root', path_length=0)
-    intermediate = make_cert('Intermediate', root)
-    assert check(make_leaf('Leaf', intermediate), [intermediate, root]) is False
+    root = make_cert("Root", path_length=0)
+    intermediate = make_cert("Intermediate", root)
+    assert check(make_leaf("Leaf", intermediate), [intermediate, root]) is False
 
 
 def test_root_path_length_respected():
-    root = make_cert('Root', path_length=1)
-    intermediate = make_cert('Intermediate', root)
-    assert check(make_leaf('Leaf', intermediate), [intermediate, root]) is True
+    root = make_cert("Root", path_length=1)
+    intermediate = make_cert("Intermediate", root)
+    assert check(make_leaf("Leaf", intermediate), [intermediate, root]) is True
 
 
 def test_intermediate_path_length_zero_above_leaf():
-    root = make_cert('Root')
-    intermediate = make_cert('Intermediate', root, path_length=0)
-    assert check(make_leaf('Leaf', intermediate), [intermediate, root]) is True
+    root = make_cert("Root")
+    intermediate = make_cert("Intermediate", root, path_length=0)
+    assert check(make_leaf("Leaf", intermediate), [intermediate, root]) is True
 
 
 def test_issuer_key_usage_without_cert_sign():
-    root = make_cert('Root', cert_sign=False)
-    assert check(make_leaf('Leaf', root), [root]) is False
+    root = make_cert("Root", cert_sign=False)
+    assert check(make_leaf("Leaf", root), [root]) is False
 
 
 def test_issuer_with_key_usage_and_no_basic_constraints():
-    root = make_cert('Root', basic_constraints=False)
-    assert check(make_leaf('Leaf', root), [root]) is True
+    root = make_cert("Root", basic_constraints=False)
+    assert check(make_leaf("Leaf", root), [root]) is True
 
 
 def test_issuer_with_no_ca_extensions():
-    root = make_cert('Root', basic_constraints=False, key_usage=False)
-    assert check(make_leaf('Leaf', root), [root]) is False
+    root = make_cert("Root", basic_constraints=False, key_usage=False)
+    assert check(make_leaf("Leaf", root), [root]) is False
 
 
 def test_unknown_critical_extension_on_leaf():
-    root = make_cert('Root')
-    assert check(make_leaf('Leaf', root, extensions=[(UNKNOWN_EXTENSION, True)]), [root]) is False
+    root = make_cert("Root")
+    assert check(make_leaf("Leaf", root, extensions=[(UNKNOWN_EXTENSION, True)]), [root]) is False
 
 
 def test_unknown_non_critical_extension_on_leaf():
-    root = make_cert('Root')
-    assert check(make_leaf('Leaf', root, extensions=[(UNKNOWN_EXTENSION, False)]), [root]) is True
+    root = make_cert("Root")
+    assert check(make_leaf("Leaf", root, extensions=[(UNKNOWN_EXTENSION, False)]), [root]) is True
 
 
 def test_unknown_critical_extension_on_root():
-    root = make_cert('Root', extensions=[(UNKNOWN_EXTENSION, True)])
-    assert check(make_leaf('Leaf', root), [root]) is False
+    root = make_cert("Root", extensions=[(UNKNOWN_EXTENSION, True)])
+    assert check(make_leaf("Leaf", root), [root]) is False
 
 
 def test_expired_intermediate():
-    root = make_cert('Root')
-    intermediate = make_cert('Intermediate', root, not_after=NOW - datetime.timedelta(days=1),
-                             not_before=NOW - datetime.timedelta(days=10))
-    assert check(make_leaf('Leaf', intermediate), [intermediate, root]) is False
+    root = make_cert("Root")
+    intermediate = make_cert(
+        "Intermediate", root, not_after=NOW - datetime.timedelta(days=1), not_before=NOW - datetime.timedelta(days=10)
+    )
+    assert check(make_leaf("Leaf", intermediate), [intermediate, root]) is False
 
 
 def test_leaf_not_yet_valid():
-    root = make_cert('Root')
-    leaf = make_leaf('Leaf', root, not_before=NOW + datetime.timedelta(days=1))
+    root = make_cert("Root")
+    leaf = make_leaf("Leaf", root, not_before=NOW + datetime.timedelta(days=1))
     assert check(leaf, [root]) is False
 
 
 def test_issuer_found_among_certificates_with_the_same_name():
-    impostor = make_cert('Root', ca=False)
-    root = make_cert('Root')
-    assert check(make_leaf('Leaf', root), [impostor, root]) is True
+    impostor = make_cert("Root", ca=False)
+    root = make_cert("Root")
+    assert check(make_leaf("Leaf", root), [impostor, root]) is True
