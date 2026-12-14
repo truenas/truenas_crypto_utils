@@ -1,23 +1,28 @@
 import base64
-import hashlib
+from contextlib import suppress
 import datetime
+import hashlib
 import logging
 import re
-
-from contextlib import suppress
 from typing import Any, TypeAlias, cast
+
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed25519, ed448, rsa
+from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa
 from cryptography.x509 import (
-    ExtendedKeyUsage, KeyUsage, BasicConstraints, SubjectKeyIdentifier,
-    AuthorityKeyIdentifier, AuthorityInformationAccess, CRLDistributionPoints,
-    CertificatePolicies, UnrecognizedExtension
+    AuthorityInformationAccess,
+    AuthorityKeyIdentifier,
+    BasicConstraints,
+    CertificatePolicies,
+    CRLDistributionPoints,
+    ExtendedKeyUsage,
+    KeyUsage,
+    SubjectKeyIdentifier,
+    UnrecognizedExtension,
 )
-from cryptography.x509.oid import ExtensionOID, NameOID, ExtendedKeyUsageOID, AuthorityInformationAccessOID
+from cryptography.x509.oid import AuthorityInformationAccessOID, ExtendedKeyUsageOID, ExtensionOID, NameOID
 
 from .utils import RE_CERTIFICATE
-
 
 GeneratedPrivateKey: TypeAlias = ed25519.Ed25519PrivateKey | rsa.RSAPrivateKey | ec.EllipticCurvePrivateKey
 PrivateKey: TypeAlias = GeneratedPrivateKey | ed448.Ed448PrivateKey | dsa.DSAPrivateKey

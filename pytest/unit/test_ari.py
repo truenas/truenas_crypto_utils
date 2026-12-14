@@ -1,11 +1,9 @@
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-
 from truenas_acme_utils import ari
-
 
 WINDOW = {'suggestedWindow': {'start': '2026-01-01T00:00:00Z', 'end': '2026-01-02T00:00:00Z'}}
 ROUTES = {

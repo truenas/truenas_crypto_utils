@@ -3,10 +3,9 @@ import logging
 import time
 import typing
 
-import josepy as jose
 from acme import client, crypto_util, errors, messages
 from cryptography import x509
-
+import josepy as jose
 
 logger = logging.getLogger('acme')
 

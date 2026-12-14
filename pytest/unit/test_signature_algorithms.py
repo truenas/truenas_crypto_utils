@@ -1,7 +1,6 @@
 import pytest
-
-from truenas_crypto_utils.read import load_certificate
 from truenas_crypto_utils.generate_certs import generate_certificate
+from truenas_crypto_utils.read import load_certificate
 
 
 @pytest.mark.parametrize('digest_algo,expected_in_cert', [

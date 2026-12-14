@@ -2,11 +2,11 @@ import datetime
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-import pytest
 from acme import errors, messages
 
-import truenas_acme_utils.issue_cert as ic
+import pytest
 from truenas_acme_utils.exceptions import CallError
+import truenas_acme_utils.issue_cert as ic
 
 
 def make_order(uri='https://acme.test/order/1', identifiers=('example.com',)):

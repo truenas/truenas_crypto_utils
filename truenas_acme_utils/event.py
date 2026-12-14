@@ -1,10 +1,8 @@
+from collections.abc import Callable
 import inspect
 import logging
 
-from collections.abc import Callable
-
 from .exceptions import CallError
-
 
 logger = logging.getLogger(__name__)
 

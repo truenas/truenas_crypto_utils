@@ -2,7 +2,6 @@
 
 from truenas_crypto_utils.read import load_certificate
 
-
 # Test certificate with Microsoft ADCS extensions, using anonymized subject/SAN data
 # This certificate contains the REAL Microsoft-specific extension binary data:
 # - MS Certificate Template (OID 1.3.6.1.4.1.311.21.7)

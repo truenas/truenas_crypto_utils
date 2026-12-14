@@ -1,8 +1,7 @@
 import pytest
-
+from truenas_crypto_utils.csr import generate_certificate_signing_request
 from truenas_crypto_utils.generate_certs import generate_certificate
 from truenas_crypto_utils.read import load_certificate, load_certificate_request
-from truenas_crypto_utils.csr import generate_certificate_signing_request
 from truenas_crypto_utils.utils import DEFAULT_LIFETIME_DAYS
 
 

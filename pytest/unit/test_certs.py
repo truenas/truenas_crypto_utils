@@ -1,9 +1,8 @@
 import textwrap
 
-import pytest
-
 from cryptography.hazmat.primitives.asymmetric import rsa
 
+import pytest
 from truenas_crypto_utils.generate_certs import generate_certificate
 from truenas_crypto_utils.read import load_certificate, load_private_key
 from truenas_crypto_utils.utils import DEFAULT_LIFETIME_DAYS

@@ -1,10 +1,10 @@
-import pytest
-
 from cryptography.hazmat.primitives import serialization
-from truenas_crypto_utils.validation import validate_certificate_with_key
-from truenas_crypto_utils.key import generate_private_key
+
+import pytest
 from truenas_crypto_utils.generate_certs import generate_certificate
+from truenas_crypto_utils.key import generate_private_key
 from truenas_crypto_utils.read import load_private_key
+from truenas_crypto_utils.validation import validate_certificate_with_key
 
 
 @pytest.fixture

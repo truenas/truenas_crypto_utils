@@ -1,9 +1,10 @@
 import textwrap
 
 from cryptography.hazmat.primitives import serialization
-from truenas_crypto_utils.validation import validate_private_key
+
 from truenas_crypto_utils.key import generate_private_key
 from truenas_crypto_utils.read import load_private_key
+from truenas_crypto_utils.validation import validate_private_key
 
 
 def test_validate_rsa_2048_key():

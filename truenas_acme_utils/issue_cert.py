@@ -3,13 +3,12 @@ import errno
 import json
 import logging
 
-import josepy as jose
 from acme import errors, messages
+import josepy as jose
 
 from .client_utils import ACMEClientAndKeyData, acme_order, get_acme_client_and_key
 from .event import send_event
 from .exceptions import CallError
-
 
 logger = logging.getLogger('acme')
 

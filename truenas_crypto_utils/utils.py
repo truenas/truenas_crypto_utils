@@ -1,6 +1,5 @@
+from datetime import UTC, datetime
 import re
-from datetime import datetime, UTC
-
 
 CERT_BACKEND_MAPPINGS = {
     'common_name': 'common',

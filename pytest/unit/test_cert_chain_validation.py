@@ -1,13 +1,13 @@
 import datetime
 
-import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from truenas_crypto_utils.validation import validate_cert_with_chain
+import pytest
 from truenas_crypto_utils.generate_certs import generate_certificate
+from truenas_crypto_utils.validation import validate_cert_with_chain
 
 
 @pytest.fixture

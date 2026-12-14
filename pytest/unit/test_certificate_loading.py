@@ -1,13 +1,17 @@
-import pytest
 import textwrap
 
-from truenas_crypto_utils.read import (
-    load_certificate, load_certificate_request, get_serial_from_certificate_safe,
-    get_cert_id, parse_cert_date_string, load_private_key
-)
-from truenas_crypto_utils.generate_certs import generate_certificate
+import pytest
 from truenas_crypto_utils.csr import generate_certificate_signing_request
+from truenas_crypto_utils.generate_certs import generate_certificate
 from truenas_crypto_utils.key import generate_private_key
+from truenas_crypto_utils.read import (
+    get_cert_id,
+    get_serial_from_certificate_safe,
+    load_certificate,
+    load_certificate_request,
+    load_private_key,
+    parse_cert_date_string,
+)
 
 
 @pytest.fixture

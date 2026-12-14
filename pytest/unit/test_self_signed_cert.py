@@ -4,7 +4,6 @@ from truenas_crypto_utils.generate_self_signed import generate_self_signed_certi
 from truenas_crypto_utils.read import load_certificate, load_private_key
 from truenas_crypto_utils.utils import DEFAULT_LIFETIME_DAYS
 
-
 SELF_SIGNED_CERT = {
     'country': 'US',
     'state': 'Tennessee',

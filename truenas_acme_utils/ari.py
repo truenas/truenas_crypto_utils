@@ -1,10 +1,9 @@
+from datetime import datetime
 import http.client
 import json
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime
-
 
 # ARI retry configuration per RFC 9773 Section 4.3.3
 DEFAULT_RETRY_AFTER = 21600  # 6 hours default

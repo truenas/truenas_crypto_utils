@@ -1,5 +1,4 @@
 import pytest
-
 from truenas_crypto_utils.generate_certs import normalize_san
 
 

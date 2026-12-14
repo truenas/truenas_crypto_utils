@@ -1,8 +1,8 @@
-import pytest
 import textwrap
 
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
+import pytest
 from truenas_crypto_utils.key import generate_private_key
 from truenas_crypto_utils.read import load_private_key
 

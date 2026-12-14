@@ -1,7 +1,6 @@
-import pytest
-
 from cryptography.hazmat.primitives.asymmetric import rsa
 
+import pytest
 from truenas_crypto_utils.csr import generate_certificate_signing_request
 from truenas_crypto_utils.read import load_certificate_request, load_private_key
 
