@@ -7,46 +7,52 @@ from truenas_crypto_utils.key import generate_private_key
 from truenas_crypto_utils.read import load_private_key
 
 
-@pytest.mark.parametrize('generate_params,expected_type,key_size', [
-    (
-        {},
-        rsa.RSAPrivateKey,
-        2048,
-    ),
-    (
-        {'type': 'EC'},
-        ec.EllipticCurvePrivateKey,
-        384,
-    ),
-    (
-        {
-            'type': 'RSA',
-            'key_length': 4096,
-        },
-        rsa.RSAPrivateKey,
-        4096,
-    ),
-])
+@pytest.mark.parametrize(
+    "generate_params,expected_type,key_size",
+    [
+        (
+            {},
+            rsa.RSAPrivateKey,
+            2048,
+        ),
+        (
+            {"type": "EC"},
+            ec.EllipticCurvePrivateKey,
+            384,
+        ),
+        (
+            {
+                "type": "RSA",
+                "key_length": 4096,
+            },
+            rsa.RSAPrivateKey,
+            4096,
+        ),
+    ],
+)
 def test_generating_private_key(generate_params, expected_type, key_size):
     key = generate_private_key(generate_params)
     assert isinstance(key, expected_type) is True
     assert key.key_size == key_size
 
 
-@pytest.mark.parametrize('key_str,expected_type,key_size', [
-    (
-        textwrap.dedent('''\
+@pytest.mark.parametrize(
+    "key_str,expected_type,key_size",
+    [
+        (
+            textwrap.dedent("""\
             -----BEGIN PRIVATE KEY-----
             MIG6AgEAMBQGByqGSM49AgEGCSskAwMCCAEBCwSBnjCBmwIBAQQwYTYZ6gXVzx6X
             epQm03qt1oBNJcdy+NN7EslikEJoNDVUWciJRwf39zj/6Z6Ak/vqoWQDYgAEBfty
             8bW+Q7uKykK+5PfGZbimKgcvgNg8JlwJoCWLarO3ApFsq97Ea9jTWfaiCBorSs/R
             fMBj/3QF+zpTv7Djcxmou+PuSs9B2JclOm2ycPbDFRvQ9bNfGjlABNMB42lV
             -----END PRIVATE KEY-----
-        '''),
-        ec.EllipticCurvePrivateKey, 384
-    ),
-    (
-        textwrap.dedent('''\
+        """),
+            ec.EllipticCurvePrivateKey,
+            384,
+        ),
+        (
+            textwrap.dedent("""\
             -----BEGIN PRIVATE KEY-----
             MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDVMPccUqq6jd8h
             h0ybrwRkvK+pvOJze00IK7F6A8RRyCwDL2Yc0GpWR5ecY+jBiZ1n+TfKfaybdKR0
@@ -75,10 +81,12 @@ def test_generating_private_key(generate_params, expected_type, key_size):
             Hnm0S8e25py1Lj+bk1tH0ku1I8qcAtihYBtSwPGj+66Qyr8KOlxZP2Scvcqu+zBc
             cyhsrrlRc3Gky9L5gtdxdeo=
             -----END PRIVATE KEY-----
-        '''),
-        rsa.RSAPrivateKey, 2048
-    ),
-])
+        """),
+            rsa.RSAPrivateKey,
+            2048,
+        ),
+    ],
+)
 def test_loading_private_key(key_str, expected_type, key_size):
     key = load_private_key(key_str)
     assert isinstance(key, expected_type) is True

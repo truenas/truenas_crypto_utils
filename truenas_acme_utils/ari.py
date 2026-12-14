@@ -25,9 +25,9 @@ def fetch_renewal_info(ari_endpoint: str, cert_id: str, retries: int = MAX_RETRI
     :return: Dict with error field (None if success), suggestedWindow (start/end datetimes),
              optional explanationURL, retry_after
     """
-    url = f'{ari_endpoint.rstrip("/")}/{cert_id}'
-    if not url.startswith(('https://', 'http://')):
-        return {'error': f'Unsupported ARI endpoint URL: {ari_endpoint}'}
+    url = f"{ari_endpoint.rstrip('/')}/{cert_id}"
+    if not url.startswith(("https://", "http://")):
+        return {"error": f"Unsupported ARI endpoint URL: {ari_endpoint}"}
 
     backoff_delay = 1
 
@@ -42,7 +42,7 @@ def fetch_renewal_info(ari_endpoint: str, cert_id: str, retries: int = MAX_RETRI
 
             # Check for HTTP 409 alreadyReplaced error (RFC 9773 Section 7.4)
             if status == 409:
-                return {'error': 'Certificate has already been marked as replaced'}
+                return {"error": "Certificate has already been marked as replaced"}
 
             # Handle 5xx server errors as temporary (RFC 9773 Section 4.3.3)
             if 500 <= status < 600:
@@ -50,12 +50,12 @@ def fetch_renewal_info(ari_endpoint: str, cert_id: str, retries: int = MAX_RETRI
                     time.sleep(backoff_delay)
                     backoff_delay *= 2
                     continue
-                return {'error': f'ARI server error after {retries + 1} attempts: HTTP {status}'}
+                return {"error": f"ARI server error after {retries + 1} attempts: HTTP {status}"}
 
             if status not in (200, 201, 204):
                 return {
-                    'error': f'ARI request failed: HTTP {status}: {body.decode(errors="replace")[:500]}',
-                    'status_code': status,
+                    "error": f"ARI request failed: HTTP {status}: {body.decode(errors='replace')[:500]}",
+                    "status_code": status,
                 }
 
             data = json.loads(body)
@@ -67,43 +67,43 @@ def fetch_renewal_info(ari_endpoint: str, cert_id: str, retries: int = MAX_RETRI
                 backoff_delay *= 2
                 continue
 
-            return {'error': f'ARI request failed after {retries + 1} attempts: {e}'}
+            return {"error": f"ARI request failed after {retries + 1} attempts: {e}"}
         except json.JSONDecodeError as e:
-            return {'error': f'Invalid JSON response: {e}'}
+            return {"error": f"Invalid JSON response: {e}"}
         except Exception as e:
-            return {'error': f'ARI request failed: {e}'}
+            return {"error": f"ARI request failed: {e}"}
 
-    if 'suggestedWindow' not in data:
-        return {'error': 'Invalid ARI response: missing suggestedWindow'}
+    if "suggestedWindow" not in data:
+        return {"error": "Invalid ARI response: missing suggestedWindow"}
 
-    window = data['suggestedWindow']
-    if 'start' not in window or 'end' not in window:
-        return {'error': 'Invalid suggestedWindow: missing start or end'}
+    window = data["suggestedWindow"]
+    if "start" not in window or "end" not in window:
+        return {"error": "Invalid suggestedWindow: missing start or end"}
 
     try:
-        start = datetime.fromisoformat(window['start'].replace('Z', '+00:00'))
-        end = datetime.fromisoformat(window['end'].replace('Z', '+00:00'))
+        start = datetime.fromisoformat(window["start"].replace("Z", "+00:00"))
+        end = datetime.fromisoformat(window["end"].replace("Z", "+00:00"))
     except (ValueError, TypeError) as e:
-        return {'error': f'Invalid date format in suggestedWindow: {e}'}
+        return {"error": f"Invalid date format in suggestedWindow: {e}"}
 
     result = {
-        'error': None,
-        'suggested_window': {'start': start, 'end': end},
-        'retry_after': None,
-        'explanation_url': data.get('explanationURL'),
+        "error": None,
+        "suggested_window": {"start": start, "end": end},
+        "retry_after": None,
+        "explanation_url": data.get("explanationURL"),
     }
 
     # Parse Retry-After header per RFC 9773 Section 4.3
-    if 'Retry-After' in headers:
+    if "Retry-After" in headers:
         try:
-            retry_after = int(headers['Retry-After'])
+            retry_after = int(headers["Retry-After"])
             # Clamp to reasonable limits per RFC 9773 Section 4.3.2
             retry_after = max(MIN_RETRY_AFTER, min(retry_after, MAX_RETRY_AFTER))
-            result['retry_after'] = retry_after
+            result["retry_after"] = retry_after
         except ValueError:
-            result['retry_after'] = DEFAULT_RETRY_AFTER
+            result["retry_after"] = DEFAULT_RETRY_AFTER
     else:
         # Use default if not provided per RFC 9773 Section 4.3.3
-        result['retry_after'] = DEFAULT_RETRY_AFTER
+        result["retry_after"] = DEFAULT_RETRY_AFTER
 
     return result

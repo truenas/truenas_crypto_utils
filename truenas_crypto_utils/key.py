@@ -13,7 +13,7 @@ def retrieve_signing_algorithm(data: dict, signing_key: PrivateKey):
     if isinstance(signing_key, Ed25519PrivateKey):
         return None
     else:
-        return getattr(hashes, data.get('digest_algorithm') or 'SHA256')()
+        return getattr(hashes, data.get("digest_algorithm") or "SHA256")()
 
 
 @overload
@@ -28,31 +28,24 @@ def generate_private_key(options: dict, *, serialize: bool = False) -> Generated
     # We should make sure to return in PEM format
     # Reason for using PKCS8
     # https://stackoverflow.com/questions/48958304/pkcs1-and-pkcs8-format-for-rsa-private-key
-    options.setdefault('key_length', 2048)
-    options.setdefault('type', 'RSA')
-    options.setdefault('curve', EC_CURVE_DEFAULT)
+    options.setdefault("key_length", 2048)
+    options.setdefault("type", "RSA")
+    options.setdefault("curve", EC_CURVE_DEFAULT)
 
     key: GeneratedPrivateKey
-    if options['type'] == 'EC':
-        if options['curve'] == 'ed25519':
+    if options["type"] == "EC":
+        if options["curve"] == "ed25519":
             key = Ed25519PrivateKey.generate()
         else:
-            key = ec.generate_private_key(
-                getattr(ec, options['curve'])(),
-                default_backend()
-            )
+            key = ec.generate_private_key(getattr(ec, options["curve"])(), default_backend())
     else:
-        key = rsa.generate_private_key(
-            public_exponent=65537,
-            key_size=options['key_length'],
-            backend=default_backend()
-        )
+        key = rsa.generate_private_key(public_exponent=65537, key_size=options["key_length"], backend=default_backend())
 
     if serialize:
         return key.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=serialization.NoEncryption()
+            encryption_algorithm=serialization.NoEncryption(),
         ).decode()
     else:
         return key
@@ -69,5 +62,5 @@ def export_private_key_object(key: PrivateKey) -> str:
     return key.private_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption()
+        encryption_algorithm=serialization.NoEncryption(),
     ).decode()

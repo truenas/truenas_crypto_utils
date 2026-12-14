@@ -8,23 +8,25 @@ from truenas_crypto_utils.read import load_certificate, load_private_key
 from truenas_crypto_utils.utils import DEFAULT_LIFETIME_DAYS
 
 
-@pytest.mark.parametrize('generate_params,key_type,key_size,cert_info', [
-    (
-        {
-            'key_type': 'RSA',
-            'key_length': 4096,
-            'san': ['domain2', '9.9.9.9'],
-            'common': 'dev',
-            'country': 'US',
-            'state': 'TN',
-            'city': 'Knoxville',
-            'organization': 'iX',
-            'organizational_unit': 'dev',
-            'email': 'iamchild@ix.com',
-            'digest_algorithm': 'SHA256',
-            'lifetime': DEFAULT_LIFETIME_DAYS,
-            'serial': 12934,
-            'ca_certificate': textwrap.dedent('''\
+@pytest.mark.parametrize(
+    "generate_params,key_type,key_size,cert_info",
+    [
+        (
+            {
+                "key_type": "RSA",
+                "key_length": 4096,
+                "san": ["domain2", "9.9.9.9"],
+                "common": "dev",
+                "country": "US",
+                "state": "TN",
+                "city": "Knoxville",
+                "organization": "iX",
+                "organizational_unit": "dev",
+                "email": "iamchild@ix.com",
+                "digest_algorithm": "SHA256",
+                "lifetime": DEFAULT_LIFETIME_DAYS,
+                "serial": 12934,
+                "ca_certificate": textwrap.dedent("""\
                 -----BEGIN CERTIFICATE-----
                 MIIFmzCCA4OgAwIBAgICMoMwDQYJKoZIhvcNAQELBQAwcjEMMAoGA1UEAwwDZGV2
                 MQswCQYDVQQGEwJVUzELMAkGA1UECAwCVE4xEjAQBgNVBAcMCUtub3h2aWxsZTEL
@@ -57,63 +59,65 @@ from truenas_crypto_utils.utils import DEFAULT_LIFETIME_DAYS
                 GQ9FXeQSqWo7hUIXdbej+aJ7DusYeuE/CwQFNUnz1khvIFJ5B7YP+gYCyUW7V2Hr
                 Mv+cZ473U8hYQ1Ij7pXi7DxsOWqWCDhyK0Yp6MZsw0rNaAIPHnTTxYdMfmIYHT0=
                 -----END CERTIFICATE-----
-            '''),
-            'cert_extensions': {
-                'BasicConstraints': {
-                    'enabled': False,
+            """),
+                "cert_extensions": {
+                    "BasicConstraints": {
+                        "enabled": False,
+                    },
+                    "AuthorityKeyIdentifier": {
+                        "enabled": False,
+                    },
+                    "ExtendedKeyUsage": {
+                        "enabled": False,
+                    },
+                    "KeyUsage": {
+                        "enabled": False,
+                    },
                 },
-                'AuthorityKeyIdentifier': {
-                    'enabled': False,
-                },
-                'ExtendedKeyUsage': {
-                    'enabled': False,
-                },
-                'KeyUsage': {
-                    'enabled': False,
-                }
             },
-        }, rsa.RSAPrivateKey, 4096,
-        {
-            'DN': '/CN=dev/C=US/ST=TN/L=Knoxville/O=iX/OU=dev/emailAddress=iamchild@ix.com/'
-                  'subjectAltName=DNS:domain2, IP Address:9.9.9.9',
-            'chain': False,
-            'city': 'Knoxville',
-            'common': 'dev',
-            'country': 'US',
-            'digest_algorithm': 'SHA256',
-            'email': 'iamchild@ix.com',
-            'extensions': {
-                'SubjectAltName': 'DNS:domain2, IP Address:9.9.9.9',
+            rsa.RSAPrivateKey,
+            4096,
+            {
+                "DN": "/CN=dev/C=US/ST=TN/L=Knoxville/O=iX/OU=dev/emailAddress=iamchild@ix.com/"
+                "subjectAltName=DNS:domain2, IP Address:9.9.9.9",
+                "chain": False,
+                "city": "Knoxville",
+                "common": "dev",
+                "country": "US",
+                "digest_algorithm": "SHA256",
+                "email": "iamchild@ix.com",
+                "extensions": {
+                    "SubjectAltName": "DNS:domain2, IP Address:9.9.9.9",
+                },
+                "fingerprint": "5C:BF:5A:CF:76:12:48:1B:85:A0:AE:2C:5D:E0:51:85:B3:C2:40:79",
+                "from": "Mon Jan 24 11:28:07 2022",
+                "issuer_dn": "/CN=dev/C=US/ST=TN/L=Knoxville/O=iX/OU=dev/emailAddress=dev@ix.com",
+                "lifetime": DEFAULT_LIFETIME_DAYS,
+                "organization": "iX",
+                "organizational_unit": "dev",
+                "san": ["DNS:domain2", "IP Address:9.9.9.9"],
+                "serial": 12934,
+                "state": "TN",
+                "subject_name_hash": 3214950212,
+                "until": "Sat Feb 25 11:28:07 2023",
             },
-            'fingerprint': '5C:BF:5A:CF:76:12:48:1B:85:A0:AE:2C:5D:E0:51:85:B3:C2:40:79',
-            'from': 'Mon Jan 24 11:28:07 2022',
-            'issuer_dn': '/CN=dev/C=US/ST=TN/L=Knoxville/O=iX/OU=dev/emailAddress=dev@ix.com',
-            'lifetime': DEFAULT_LIFETIME_DAYS,
-            'organization': 'iX',
-            'organizational_unit': 'dev',
-            'san': ['DNS:domain2', 'IP Address:9.9.9.9'],
-            'serial': 12934,
-            'state': 'TN',
-            'subject_name_hash': 3214950212,
-            'until': 'Sat Feb 25 11:28:07 2023'
-        }
-    ),
-    (
-        {
-            'key_type': 'RSA',
-            'key_length': 2048,
-            'san': ['domain3', '10.10.10.10'],
-            'common': 'dev',
-            'country': 'US',
-            'state': 'TN',
-            'city': 'Knoxville',
-            'organization': 'iX',
-            'organizational_unit': 'dev',
-            'email': 'iamacert@ix.com',
-            'digest_algorithm': 'SHA256',
-            'lifetime': DEFAULT_LIFETIME_DAYS,
-            'serial': 12936,
-            'ca_certificate': textwrap.dedent('''
+        ),
+        (
+            {
+                "key_type": "RSA",
+                "key_length": 2048,
+                "san": ["domain3", "10.10.10.10"],
+                "common": "dev",
+                "country": "US",
+                "state": "TN",
+                "city": "Knoxville",
+                "organization": "iX",
+                "organizational_unit": "dev",
+                "email": "iamacert@ix.com",
+                "digest_algorithm": "SHA256",
+                "lifetime": DEFAULT_LIFETIME_DAYS,
+                "serial": 12936,
+                "ca_certificate": textwrap.dedent("""
                 -----BEGIN CERTIFICATE-----
                 MIIFmzCCA4OgAwIBAgICMoMwDQYJKoZIhvcNAQELBQAwcjEMMAoGA1UEAwwDZGV2
                 MQswCQYDVQQGEwJVUzELMAkGA1UECAwCVE4xEjAQBgNVBAcMCUtub3h2aWxsZTEL
@@ -146,48 +150,51 @@ from truenas_crypto_utils.utils import DEFAULT_LIFETIME_DAYS
                 GQ9FXeQSqWo7hUIXdbej+aJ7DusYeuE/CwQFNUnz1khvIFJ5B7YP+gYCyUW7V2Hr
                 Mv+cZ473U8hYQ1Ij7pXi7DxsOWqWCDhyK0Yp6MZsw0rNaAIPHnTTxYdMfmIYHT0=
                 -----END CERTIFICATE-----
-            '''),
-            'cert_extensions': {
-                'BasicConstraints': {
-                    'enabled': False,
+            """),
+                "cert_extensions": {
+                    "BasicConstraints": {
+                        "enabled": False,
+                    },
+                    "AuthorityKeyIdentifier": {
+                        "enabled": False,
+                    },
+                    "ExtendedKeyUsage": {
+                        "enabled": False,
+                    },
+                    "KeyUsage": {
+                        "enabled": False,
+                    },
                 },
-                'AuthorityKeyIdentifier': {
-                    'enabled': False,
-                },
-                'ExtendedKeyUsage': {
-                    'enabled': False,
-                },
-                'KeyUsage': {
-                    'enabled': False,
-                }
             },
-        }, rsa.RSAPrivateKey, 2048,
-        {
-            'DN': '/CN=dev/C=US/ST=TN/L=Knoxville/O=iX/OU=dev/emailAddress=iamacert@ix.com/'
-                  'subjectAltName=DNS:domain3, IP Address:10.10.10.10',
-            'chain': False,
-            'city': 'Knoxville',
-            'common': 'dev',
-            'country': 'US',
-            'digest_algorithm': 'SHA256',
-            'email': 'iamacert@ix.com',
-            'extensions': {
-                'SubjectAltName': 'DNS:domain3, IP Address:10.10.10.10',
+            rsa.RSAPrivateKey,
+            2048,
+            {
+                "DN": "/CN=dev/C=US/ST=TN/L=Knoxville/O=iX/OU=dev/emailAddress=iamacert@ix.com/"
+                "subjectAltName=DNS:domain3, IP Address:10.10.10.10",
+                "chain": False,
+                "city": "Knoxville",
+                "common": "dev",
+                "country": "US",
+                "digest_algorithm": "SHA256",
+                "email": "iamacert@ix.com",
+                "extensions": {
+                    "SubjectAltName": "DNS:domain3, IP Address:10.10.10.10",
+                },
+                "fingerprint": "5C:BF:5A:CF:76:12:48:1B:85:A0:AE:2C:5D:E0:51:85:B3:C2:40:79",
+                "from": "Mon Jan 24 11:28:07 2022",
+                "issuer_dn": "/CN=dev/C=US/ST=TN/L=Knoxville/O=iX/OU=dev/emailAddress=dev@ix.com",
+                "lifetime": DEFAULT_LIFETIME_DAYS,
+                "organization": "iX",
+                "organizational_unit": "dev",
+                "san": ["DNS:domain3", "IP Address:10.10.10.10"],
+                "serial": 12936,
+                "state": "TN",
+                "subject_name_hash": 3214950212,
+                "until": "Sat Feb 25 11:28:07 2023",
             },
-            'fingerprint': '5C:BF:5A:CF:76:12:48:1B:85:A0:AE:2C:5D:E0:51:85:B3:C2:40:79',
-            'from': 'Mon Jan 24 11:28:07 2022',
-            'issuer_dn': '/CN=dev/C=US/ST=TN/L=Knoxville/O=iX/OU=dev/emailAddress=dev@ix.com',
-            'lifetime': DEFAULT_LIFETIME_DAYS,
-            'organization': 'iX',
-            'organizational_unit': 'dev',
-            'san': ['DNS:domain3', 'IP Address:10.10.10.10'],
-            'serial': 12936,
-            'state': 'TN',
-            'subject_name_hash': 3214950212,
-            'until': 'Sat Feb 25 11:28:07 2023'
-        }
-    )
-])
+        ),
+    ],
+)
 def test__generating_cert(generate_params, key_type, key_size, cert_info):
     ca_str, key = generate_certificate(generate_params)
     cert_details = load_certificate(ca_str, True)
@@ -196,14 +203,14 @@ def test__generating_cert(generate_params, key_type, key_size, cert_info):
     assert key_obj.key_size == key_size
 
     # there are certain keys which are special and we should not be validating those as they would differ
-    special_props = ['fingerprint', 'from', 'until', 'subject_name_hash']
+    special_props = ["fingerprint", "from", "until", "subject_name_hash"]
     for k in cert_info:
         assert k in cert_details, cert_details
 
         if k in special_props:
             continue
-        if k == 'extensions':
-            assert 'SubjectKeyIdentifier' in cert_details[k], cert_details[k]
-            cert_details[k].pop('SubjectKeyIdentifier')
+        if k == "extensions":
+            assert "SubjectKeyIdentifier" in cert_details[k], cert_details[k]
+            cert_details[k].pop("SubjectKeyIdentifier")
 
         assert cert_info[k] == cert_details[k], cert_details

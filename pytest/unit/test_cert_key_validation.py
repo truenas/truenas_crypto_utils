@@ -10,49 +10,53 @@ from truenas_crypto_utils.validation import validate_certificate_with_key
 @pytest.fixture
 def rsa_cert_and_key():
     """Generate a matching RSA certificate and key pair"""
-    cert, key = generate_certificate({
-        'key_type': 'RSA',
-        'key_length': 2048,
-        'common': 'test-rsa',
-        'country': 'US',
-        'digest_algorithm': 'SHA256',
-        'lifetime': 365,
-        'serial': 1001,
-        'cert_extensions': {
-            'BasicConstraints': {'enabled': False},
-            'AuthorityKeyIdentifier': {'enabled': False},
-            'ExtendedKeyUsage': {'enabled': False},
-            'KeyUsage': {'enabled': False},
-        },
-    })
+    cert, key = generate_certificate(
+        {
+            "key_type": "RSA",
+            "key_length": 2048,
+            "common": "test-rsa",
+            "country": "US",
+            "digest_algorithm": "SHA256",
+            "lifetime": 365,
+            "serial": 1001,
+            "cert_extensions": {
+                "BasicConstraints": {"enabled": False},
+                "AuthorityKeyIdentifier": {"enabled": False},
+                "ExtendedKeyUsage": {"enabled": False},
+                "KeyUsage": {"enabled": False},
+            },
+        }
+    )
     return cert, key
 
 
 @pytest.fixture
 def ec_cert_and_key():
     """Generate a matching EC certificate and key pair"""
-    cert, key = generate_certificate({
-        'key_type': 'EC',
-        'ec_curve': 'SECP384R1',
-        'common': 'test-ec',
-        'country': 'US',
-        'digest_algorithm': 'SHA256',
-        'lifetime': 365,
-        'serial': 1002,
-        'cert_extensions': {
-            'BasicConstraints': {'enabled': False},
-            'AuthorityKeyIdentifier': {'enabled': False},
-            'ExtendedKeyUsage': {'enabled': False},
-            'KeyUsage': {'enabled': False},
-        },
-    })
+    cert, key = generate_certificate(
+        {
+            "key_type": "EC",
+            "ec_curve": "SECP384R1",
+            "common": "test-ec",
+            "country": "US",
+            "digest_algorithm": "SHA256",
+            "lifetime": 365,
+            "serial": 1002,
+            "cert_extensions": {
+                "BasicConstraints": {"enabled": False},
+                "AuthorityKeyIdentifier": {"enabled": False},
+                "ExtendedKeyUsage": {"enabled": False},
+                "KeyUsage": {"enabled": False},
+            },
+        }
+    )
     return cert, key
 
 
 @pytest.fixture
 def rsa_key_4096():
     """Generate a 4096-bit RSA key"""
-    return generate_private_key({'type': 'RSA', 'key_length': 4096}, serialize=True)
+    return generate_private_key({"type": "RSA", "key_length": 4096}, serialize=True)
 
 
 def test_validate_matching_rsa_cert_and_key(rsa_cert_and_key):
@@ -130,7 +134,7 @@ def _encrypt_private_key(key_pem: str, passphrase: str) -> str:
     encrypted_key = key_obj.private_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.BestAvailableEncryption(passphrase.encode())
+        encryption_algorithm=serialization.BestAvailableEncryption(passphrase.encode()),
     )
     return encrypted_key.decode()
 
@@ -138,20 +142,22 @@ def _encrypt_private_key(key_pem: str, passphrase: str) -> str:
 def test_validate_encrypted_rsa_key_with_correct_passphrase():
     """Test validation of certificate with encrypted RSA key using correct passphrase"""
     # Generate cert and key
-    cert, key = generate_certificate({
-        'key_type': 'RSA',
-        'key_length': 2048,
-        'common': 'test-encrypted-rsa',
-        'digest_algorithm': 'SHA256',
-        'lifetime': 365,
-        'serial': 2001,
-        'cert_extensions': {
-            'BasicConstraints': {'enabled': False},
-            'AuthorityKeyIdentifier': {'enabled': False},
-            'ExtendedKeyUsage': {'enabled': False},
-            'KeyUsage': {'enabled': False},
-        },
-    })
+    cert, key = generate_certificate(
+        {
+            "key_type": "RSA",
+            "key_length": 2048,
+            "common": "test-encrypted-rsa",
+            "digest_algorithm": "SHA256",
+            "lifetime": 365,
+            "serial": 2001,
+            "cert_extensions": {
+                "BasicConstraints": {"enabled": False},
+                "AuthorityKeyIdentifier": {"enabled": False},
+                "ExtendedKeyUsage": {"enabled": False},
+                "KeyUsage": {"enabled": False},
+            },
+        }
+    )
 
     # Encrypt the key
     passphrase = "test-passphrase-123"
@@ -164,20 +170,22 @@ def test_validate_encrypted_rsa_key_with_correct_passphrase():
 
 def test_validate_encrypted_ec_key_with_correct_passphrase():
     """Test validation of certificate with encrypted EC key using correct passphrase"""
-    cert, key = generate_certificate({
-        'key_type': 'EC',
-        'ec_curve': 'SECP256R1',
-        'common': 'test-encrypted-ec',
-        'digest_algorithm': 'SHA256',
-        'lifetime': 365,
-        'serial': 2002,
-        'cert_extensions': {
-            'BasicConstraints': {'enabled': False},
-            'AuthorityKeyIdentifier': {'enabled': False},
-            'ExtendedKeyUsage': {'enabled': False},
-            'KeyUsage': {'enabled': False},
-        },
-    })
+    cert, key = generate_certificate(
+        {
+            "key_type": "EC",
+            "ec_curve": "SECP256R1",
+            "common": "test-encrypted-ec",
+            "digest_algorithm": "SHA256",
+            "lifetime": 365,
+            "serial": 2002,
+            "cert_extensions": {
+                "BasicConstraints": {"enabled": False},
+                "AuthorityKeyIdentifier": {"enabled": False},
+                "ExtendedKeyUsage": {"enabled": False},
+                "KeyUsage": {"enabled": False},
+            },
+        }
+    )
 
     passphrase = "ec-key-passphrase"
     encrypted_key = _encrypt_private_key(key, passphrase)

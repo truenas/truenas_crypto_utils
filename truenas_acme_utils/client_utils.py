@@ -7,11 +7,11 @@ from acme import client, crypto_util, errors, messages
 from cryptography import x509
 import josepy as jose
 
-logger = logging.getLogger('acme')
+logger = logging.getLogger("acme")
 
 
 class NewOrder(messages.NewOrder):
-    replaces: str = jose.field('replaces', omitempty=True)
+    replaces: str = jose.field("replaces", omitempty=True)
 
 
 class BodyDict(typing.TypedDict):
@@ -48,36 +48,35 @@ def get_acme_client_and_key(data: ACMEClientAndKeyData) -> tuple[client.ClientV2
     """
 
     # Making key now
-    key = jose.JWKRSA.fields_from_json(json.loads(data['body']['key']))
+    key = jose.JWKRSA.fields_from_json(json.loads(data["body"]["key"]))
     key_dict = key.fields_to_partial_json()
     # Making registration resource now
-    registration = messages.RegistrationResource.from_json({
-        'uri': data['uri'],
-        'terms_of_service': data['tos'],
-        'body': {
-            'status': data['body']['status'],
-            'key': {
-                'e': key_dict['e'],
-                'kty': 'RSA',
-                'n': key_dict['n']
-            }
+    registration = messages.RegistrationResource.from_json(
+        {
+            "uri": data["uri"],
+            "terms_of_service": data["tos"],
+            "body": {"status": data["body"]["status"], "key": {"e": key_dict["e"], "kty": "RSA", "n": key_dict["n"]}},
         }
-    })
+    )
 
     return client.ClientV2(
-        messages.Directory({
-            'newAccount': data['new_account_uri'],
-            'newNonce': data['new_nonce_uri'],
-            'newOrder': data['new_order_uri'],
-            'revokeCert': data['revoke_cert_uri'],
-            **({'renewalInfo': data['renewal_info']} if data.get('renewal_info') else {}),
-        }),
-        client.ClientNetwork(key, account=registration)
+        messages.Directory(
+            {
+                "newAccount": data["new_account_uri"],
+                "newNonce": data["new_nonce_uri"],
+                "newOrder": data["new_order_uri"],
+                "revokeCert": data["revoke_cert_uri"],
+                **({"renewalInfo": data["renewal_info"]} if data.get("renewal_info") else {}),
+            }
+        ),
+        client.ClientNetwork(key, account=registration),
     ), key
 
 
 def acme_order(
-    acme_client: client.ClientV2, csr_pem: bytes, replaces_cert_id: str | None = None,
+    acme_client: client.ClientV2,
+    csr_pem: bytes,
+    replaces_cert_id: str | None = None,
 ) -> messages.OrderResource:
     csr = x509.load_pem_x509_csr(csr_pem)
     dnsNames = crypto_util.get_names_from_subject_and_extensions(csr.subject, csr.extensions)
@@ -95,19 +94,19 @@ def acme_order(
     for ip in ipNames:
         identifiers.append(messages.Identifier(typ=messages.IDENTIFIER_IP, value=str(ip)))
 
-    payload: dict[str, typing.Any] = {'identifiers': identifiers}
+    payload: dict[str, typing.Any] = {"identifiers": identifiers}
     if replaces_cert_id:
-        payload['replaces'] = replaces_cert_id
+        payload["replaces"] = replaces_cert_id
 
     try:
-        response = acme_client._post(acme_client.directory['newOrder'], NewOrder(**payload))
+        response = acme_client._post(acme_client.directory["newOrder"], NewOrder(**payload))
     except errors.ConflictError:
         if not replaces_cert_id:
             raise
         # acme raises ConflictError for every 409 and discards the problem document, so alreadyReplaced
         # (RFC 9773) cannot be matched by error type.
-        logger.warning('ACME server rejected replacing %r, placing the order without it', replaces_cert_id)
-        response = acme_client._post(acme_client.directory['newOrder'], NewOrder(identifiers=identifiers))
+        logger.warning("ACME server rejected replacing %r, placing the order without it", replaces_cert_id)
+        response = acme_client._post(acme_client.directory["newOrder"], NewOrder(identifiers=identifiers))
     body = messages.Order.from_json(response.json())
 
     authorizations = []
@@ -123,7 +122,7 @@ def acme_order(
                 authorizations.append(acme_client._authzr_from_response(acme_client._post_as_get(url), uri=url))
                 break
             except Exception as e:
-                if 'No such authorization'.lower() in str(e).lower():
+                if "No such authorization".lower() in str(e).lower():
                     if attempt < 2:
                         time.sleep(1)
                         continue
@@ -131,13 +130,14 @@ def acme_order(
                 raise
 
     logger.info(
-        'ACME order created (uri=%s) for identifiers: %s',
-        response.headers.get('Location'), ', '.join(i.value for i in body.identifiers),
+        "ACME order created (uri=%s) for identifiers: %s",
+        response.headers.get("Location"),
+        ", ".join(i.value for i in body.identifiers),
     )
 
     return messages.OrderResource(
         body=body,
-        uri=response.headers.get('Location'),
+        uri=response.headers.get("Location"),
         authorizations=authorizations,
         csr_pem=csr_pem,
     )
