@@ -1,4 +1,10 @@
+import datetime
+
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 
 from truenas_crypto_utils.validation import validate_cert_with_chain
 from truenas_crypto_utils.generate_certs import generate_certificate
@@ -258,14 +264,8 @@ def test_validate_cert_with_corrupted_chain_cert(end_entity_cert):
     # Corrupt the intermediate certificate
     corrupted = intermediate_cert.replace('MII', 'XXX', 1)
 
-    # This should raise an exception or return False
-    try:
-        result = validate_cert_with_chain(cert, [corrupted])
-        # If it doesn't raise, it should return False
-        assert result is False
-    except Exception:
-        # Exception is acceptable for corrupted cert
-        pass
+    with pytest.raises(ValueError):
+        validate_cert_with_chain(cert, [corrupted])
 
 
 # Test Category 1C: Edge Cases & Error Handling
@@ -282,16 +282,8 @@ def test_validate_with_empty_chain_list(end_entity_cert):
 
 def test_validate_with_invalid_cert_format():
     """Test validation with invalid PEM format certificate"""
-    invalid_cert = "NOT A VALID CERTIFICATE"
-    chain = []
-
-    try:
-        result = validate_cert_with_chain(invalid_cert, chain)
-        # Should either raise exception or return False
-        assert result is False
-    except Exception:
-        # Exception is acceptable
-        pass
+    with pytest.raises(ValueError):
+        validate_cert_with_chain("NOT A VALID CERTIFICATE", [])
 
 
 def test_validate_with_duplicate_certs_in_chain(end_entity_cert):
@@ -336,18 +328,116 @@ def test_validate_cert_signed_directly_by_root(intermediate_ca):
     assert result is True
 
 
-def test_validate_with_mixed_valid_invalid_chain(end_entity_cert):
-    """Test chain containing both valid and invalid certificate strings"""
+def test_validate_ignores_chain_text_without_certificates(end_entity_cert):
+    """Test that chain entries without a PEM certificate are ignored"""
     cert, _, intermediate_cert, root_cert = end_entity_cert
 
-    # Mix valid certs with invalid string
     chain = [intermediate_cert, "INVALID CERT DATA", root_cert]
 
-    # Should fail due to invalid cert in chain
-    try:
-        result = validate_cert_with_chain(cert, chain)
-        # If no exception, should return False
-        assert result is False
-    except Exception:
-        # Exception is acceptable
-        pass
+    assert validate_cert_with_chain(cert, chain) is True
+
+
+# Test Category 1D: Checks that match OpenSSL chain verification
+
+
+NOW = datetime.datetime.now(datetime.timezone.utc)
+UNKNOWN_EXTENSION = x509.UnrecognizedExtension(x509.ObjectIdentifier('1.3.6.1.4.1.99999.1'), b'\x05\x00')
+
+
+def make_cert(cn, issuer=None, ca=True, basic_constraints=True, path_length=None, key_usage=True, cert_sign=True,
+              extensions=(), not_before=NOW - datetime.timedelta(days=1), not_after=NOW + datetime.timedelta(days=30)):
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
+    issuer_cert, issuer_key = issuer or (None, key)
+    builder = (
+        x509.CertificateBuilder().subject_name(name).issuer_name(issuer_cert.subject if issuer_cert else name)
+        .public_key(key.public_key()).serial_number(x509.random_serial_number())
+        .not_valid_before(not_before).not_valid_after(not_after)
+    )
+    if basic_constraints:
+        builder = builder.add_extension(x509.BasicConstraints(ca=ca, path_length=path_length), critical=True)
+    if key_usage:
+        builder = builder.add_extension(x509.KeyUsage(
+            digital_signature=True, content_commitment=False, key_encipherment=False, data_encipherment=False,
+            key_agreement=False, key_cert_sign=cert_sign, crl_sign=cert_sign, encipher_only=False,
+            decipher_only=False,
+        ), critical=True)
+    for extension, critical in extensions:
+        builder = builder.add_extension(extension, critical=critical)
+    return builder.sign(issuer_key, hashes.SHA256()), key
+
+
+def make_leaf(cn, issuer, **kwargs):
+    return make_cert(cn, issuer, ca=False, key_usage=False, **kwargs)
+
+
+def check(cert, chain):
+    to_pem = lambda c: c[0].public_bytes(serialization.Encoding.PEM).decode()  # noqa: E731
+    return validate_cert_with_chain(to_pem(cert), [to_pem(c) for c in chain])
+
+
+def test_root_path_length_exceeded():
+    root = make_cert('Root', path_length=0)
+    intermediate = make_cert('Intermediate', root)
+    assert check(make_leaf('Leaf', intermediate), [intermediate, root]) is False
+
+
+def test_root_path_length_respected():
+    root = make_cert('Root', path_length=1)
+    intermediate = make_cert('Intermediate', root)
+    assert check(make_leaf('Leaf', intermediate), [intermediate, root]) is True
+
+
+def test_intermediate_path_length_zero_above_leaf():
+    root = make_cert('Root')
+    intermediate = make_cert('Intermediate', root, path_length=0)
+    assert check(make_leaf('Leaf', intermediate), [intermediate, root]) is True
+
+
+def test_issuer_key_usage_without_cert_sign():
+    root = make_cert('Root', cert_sign=False)
+    assert check(make_leaf('Leaf', root), [root]) is False
+
+
+def test_issuer_with_key_usage_and_no_basic_constraints():
+    root = make_cert('Root', basic_constraints=False)
+    assert check(make_leaf('Leaf', root), [root]) is True
+
+
+def test_issuer_with_no_ca_extensions():
+    root = make_cert('Root', basic_constraints=False, key_usage=False)
+    assert check(make_leaf('Leaf', root), [root]) is False
+
+
+def test_unknown_critical_extension_on_leaf():
+    root = make_cert('Root')
+    assert check(make_leaf('Leaf', root, extensions=[(UNKNOWN_EXTENSION, True)]), [root]) is False
+
+
+def test_unknown_non_critical_extension_on_leaf():
+    root = make_cert('Root')
+    assert check(make_leaf('Leaf', root, extensions=[(UNKNOWN_EXTENSION, False)]), [root]) is True
+
+
+def test_unknown_critical_extension_on_root():
+    root = make_cert('Root', extensions=[(UNKNOWN_EXTENSION, True)])
+    assert check(make_leaf('Leaf', root), [root]) is False
+
+
+def test_expired_intermediate():
+    root = make_cert('Root')
+    intermediate = make_cert('Intermediate', root, not_after=NOW - datetime.timedelta(days=1),
+                             not_before=NOW - datetime.timedelta(days=10))
+    assert check(make_leaf('Leaf', intermediate), [intermediate, root]) is False
+
+
+def test_leaf_not_yet_valid():
+    root = make_cert('Root')
+    leaf = make_leaf('Leaf', root, not_before=NOW + datetime.timedelta(days=1))
+    assert check(leaf, [root]) is False
+
+
+def test_issuer_found_among_certificates_with_the_same_name():
+    impostor = make_cert('Root', ca=False)
+    root = make_cert('Root')
+    assert check(make_leaf('Leaf', root), [impostor, root]) is True
