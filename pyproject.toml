@@ -13,7 +13,6 @@ dependencies = [
     "cryptography",
     "josepy",
     "pyOpenSSL",
-    "requests",
 ]
 
 [tool.setuptools.packages.find]
